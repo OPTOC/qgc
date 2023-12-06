@@ -21,12 +21,16 @@ import QGroundControl.Controls                  1.0
 import QGroundControl.Palette                   1.0
 import QGroundControl.Vehicle                   1.0
 import QGroundControl.FlightMap                 1.0
-
+import QGroundControl.MultiVehicleManager   1.0
+import QGroundControl.Controllers           1.0
+import Swarm 1.0
 /// This provides the smarts behind the guided mode commands, minus the user interface. This way you can change UI
 /// without affecting the underlying functionality.
 Item {
     id: _root
-
+    Swarm {
+       id: _swarm
+    }
     property var missionController
     property var confirmDialog
     property var actionList
@@ -58,6 +62,7 @@ Item {
     readonly property string roiTitle:                      qsTr("ROI")
     readonly property string setHomeTitle:                  qsTr("Set Home")
     readonly property string actionListTitle:               qsTr("Action")
+    readonly property string swarmTitle:                   qsTr("编队")
 
     readonly property string armMessage:                        qsTr("Arm the vehicle.")
     readonly property string forceArmMessage:                   qsTr("WARNING: This will force arming of the vehicle bypassing any safety checks.")
@@ -83,6 +88,7 @@ Item {
     readonly property string vtolTransitionMRMessage:           qsTr("Transition VTOL to multi-rotor flight.")
     readonly property string roiMessage:                        qsTr("Make the specified location a Region Of Interest.")
     readonly property string setHomeMessage:                    qsTr("Set vehicle home as the specified location. This will affect Return to Home position")
+    readonly property string swarmMessage:                     qsTr("启动编队")
 
     readonly property int actionRTL:                        1
     readonly property int actionLand:                       2
@@ -111,6 +117,7 @@ Item {
     readonly property int actionChangeSpeed:                25
     readonly property int actionGripper:                    26
     readonly property int actionSetHome:                    27
+    readonly property int actionSwarm:                      28
 
     property var    _activeVehicle:             QGroundControl.multiVehicleManager.activeVehicle
     property bool   _useChecklist:              QGroundControl.settingsManager.appSettings.useChecklist.rawValue && QGroundControl.corePlugin.options.preFlightChecklistUrl.toString().length
@@ -519,6 +526,11 @@ Item {
             confirmDialog.message = setHomeMessage
             confirmDialog.hideTrigger = Qt.binding(function() { return !showSetHome })
             break
+        case actionSwarm:
+            confirmDialog.title = swarmTitle
+            confirmDialog.message = swarmMessage
+            confirmDialog.hideTrigger =true
+            break
         default:
             console.warn("Unknown actionCode", actionCode)
             return
@@ -615,6 +627,9 @@ Item {
             break
         case actionSetHome:
             _activeVehicle.doSetHome(actionData)
+            break
+        case actionSwarm:
+            _swarm.sendStartCommand()
             break
         default:
             console.warn(qsTr("Internal error: unknown actionCode"), actionCode)
