@@ -4,6 +4,6 @@ GuidedToolStripAction {
     text:       _guidedController.swarmTitle
     iconSource: "/qmlimages/swarm.svg"
     visible:    true
-    enabled:    _guidedController.showTakeoff
+    enabled:    true
     actionID:   _guidedController.actionSwarm
 }
