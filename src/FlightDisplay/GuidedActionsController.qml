@@ -23,14 +23,15 @@ import QGroundControl.Vehicle                   1.0
 import QGroundControl.FlightMap                 1.0
 import QGroundControl.MultiVehicleManager   1.0
 import QGroundControl.Controllers           1.0
-import Swarm 1.0
+//import Swarm 1.0
+import QGroundControl.Swarm                 1.0
 /// This provides the smarts behind the guided mode commands, minus the user interface. This way you can change UI
 /// without affecting the underlying functionality.
 Item {
     id: _root
-    Swarm {
-       id: _swarm
-    }
+//    Swarm {
+//       id: _swarm
+//    }
     property var missionController
     property var confirmDialog
     property var actionList
@@ -629,7 +630,8 @@ Item {
             _activeVehicle.doSetHome(actionData)
             break
         case actionSwarm:
-            _swarm.sendStartCommand()
+            QGroundControl.swarm.sendStartCommand()
+           // _swarm.sendStartCommand()
             break
         default:
             console.warn(qsTr("Internal error: unknown actionCode"), actionCode)

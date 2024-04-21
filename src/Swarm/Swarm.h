@@ -22,32 +22,53 @@ public:
     Swarm();
     virtual ~Swarm();
     Q_INVOKABLE void sendStartCommand();
-
-    Q_PROPERTY(QString          test1       READ test1   WRITE setTest1   NOTIFY valueChanged)
-    QString         test1           ()
+    Q_INVOKABLE void update_status();
+    Q_PROPERTY(QString          uavnum       READ uavnum   WRITE setUavnum   NOTIFY valueChanged)
+    QString         uavnum           ()
     {
-        return _test1;
+        return _uavnum;
     }
-    Q_PROPERTY(QString          test2       READ test2   WRITE setTest2   NOTIFY valueChanged2)
-    QString         test2           ()
+    Q_PROPERTY(QString          ready_num       READ ready_num   WRITE setReady_num   NOTIFY valueChanged2)
+    QString         ready_num           ()
     {
-        return _test2;
+        return _ready_num;
+    }
+    Q_PROPERTY(QString          uavcount       READ uavcount   WRITE setUavcount   NOTIFY valueChanged3)
+    QString         uavcount           ()
+    {
+        return _uavcount;
+    }
+    Q_PROPERTY(QString          transdelay       READ transdelay   WRITE setTransdelay   NOTIFY valueChanged4)
+    QString         transdelay           ()
+    {
+        return _transdelay;
     }
 
-    void setTest1(QString test1);
-    void setTest2(QString test2);
 
+    void setUavnum(QString uavnum);
+    void setUavcount(QString uavcount);
+    void setReady_num(QString ready_num);
+    void setTransdelay(QString transdelay);
 signals:
     void    valueChanged();
     void    valueChanged2();
+    void    valueChanged3();
+    void    valueChanged4();
+
     void    _testChanged();
 
 private slots:
     void _receiveMessage            (LinkInterface* link, mavlink_message_t message);
 
 private:
-    QString     _test1="A";
-    QString     _test2="a";
+    int __uav_count=0;
+    QDateTime currentDateTime = QDateTime::currentDateTime();
+    qint64 milliseconds,premilliseconds,time_delay;
+    QTimer timer_status;
+    QString     _uavnum="0";
+    QString     _ready_num="0";
+    QString     _uavcount="0";
+    QString     _transdelay="0";
     QmlObjectListModel* _vehiclelist;
     Vehicle*      _vehicle;
     bool start_swarm=false;

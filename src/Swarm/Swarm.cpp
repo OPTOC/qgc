@@ -6,24 +6,74 @@ Swarm::Swarm()
 {
     MAVLinkProtocol* mavlinkProtocol = qgcApp()->toolbox()->mavlinkProtocol();
     connect(mavlinkProtocol, &MAVLinkProtocol::messageReceived, this, &Swarm::_receiveMessage);
+    connect(&timer_status, &QTimer::timeout, this, &Swarm::update_status);
+    timer_status.setInterval(500);
+    timer_status.start();
 }
 
 Swarm::~Swarm()
 {
 }
-
-void Swarm::setTest1(QString test)
+void Swarm::update_status()
 {
-_test1=test;
-qDebug()<<test;
+    auto *manager = qgcApp()->toolbox()->multiVehicleManager();
+    _vehiclelist=manager->vehicles();
+    __uav_count=0;
+
+    if(_vehiclelist && _vehiclelist->objectList()->count()>0)
+    {
+        int ready=0;
+        for(int i=0;i<_vehiclelist->objectList()->count();i++)
+        {
+            QObject* obj =  _vehiclelist->get(i);
+            Vehicle* vehicle0=static_cast<Vehicle*> (obj);
+            //        if(_vehiclelist && _vehiclelist->objectList()->count()==1)
+            //        {
+            //            vehicle0->parameterManager()->refreshAllParameters();
+            //        }
+
+            if(vehicle0->healthAndArmingCheckReport()->canArm())
+            {
+                ready++;
+            }
+
+//                qDebug()<<"ready"<<vehicle0->healthAndArmingCheckReport()->canArm();
+            if (!vehicle0->vehicleLinkManager()->communicationLost()) {
+                __uav_count++;
+        }
+    }
+        _ready_num=QString::number(ready);
+        emit valueChanged2();
+    _uavnum=QString::number(__uav_count);
+    _uavcount=QString::number(_vehiclelist->objectList()->count());
+    emit valueChanged();
+    emit valueChanged3();
+}
+}
+void Swarm::setUavnum(QString uavnum)
+{
+_uavnum=uavnum;
+qDebug()<<uavnum;
 emit valueChanged();
 }
 
-void Swarm::setTest2(QString test)
+void Swarm::setReady_num(QString ready_num)
 {
-_test2=test;
-qDebug()<<test;
+_ready_num=ready_num;
+qDebug()<<ready_num;
 emit valueChanged2();
+}
+void Swarm::setUavcount(QString uavcount)
+{
+_uavcount=uavcount;
+qDebug()<<uavcount;
+emit valueChanged3();
+}
+void Swarm::setTransdelay(QString transdelay)
+{
+_transdelay=transdelay;
+qDebug()<<transdelay;
+emit valueChanged4();
 }
 void Swarm::sendStartCommand()
 {
@@ -94,6 +144,7 @@ Swarm::_receiveMessage(LinkInterface*, mavlink_message_t message)
 {
 if(message.msgid==MAVLINK_MSG_ID_GPS_RAW_INT)
 {
+
     //qDebug()<<"receive MAVLINK_MSG_ID_TEST_MAVLINK";
     mavlink_gps_raw_int_t gps_raw;
     mavlink_msg_gps_raw_int_decode(&message,&gps_raw);
@@ -102,7 +153,7 @@ if(message.msgid==MAVLINK_MSG_ID_GPS_RAW_INT)
     {
         start_swarm=false;
     }
-    qDebug()<<"start_swarm"<<start_swarm;
+   // qDebug()<<"start_swarm"<<start_swarm;
     if(message.sysid==1)
     {
     if (!_vehicle)
@@ -136,6 +187,14 @@ if(message.msgid==MAVLINK_MSG_ID_GPS_RAW_INT)
 //                        {
 //                            yaw=55;
 //                        }
+                        if(vehicle0->id()==1)
+                        {
+                            currentDateTime = QDateTime::currentDateTime();
+                            milliseconds = currentDateTime.currentMSecsSinceEpoch();
+                            time_delay=milliseconds-premilliseconds;
+                            premilliseconds=milliseconds;
+                            _transdelay=QString::number(time_delay);
+                            emit valueChanged4();
                         if(start_swarm){
                             mavlink_msg_gps_raw_int_pack_chan(55,
                                                               55,
@@ -182,6 +241,7 @@ if(message.msgid==MAVLINK_MSG_ID_GPS_RAW_INT)
                                                               gps_raw.yaw);
                             vehicle0->sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
 
+                        }
                         }
 
                         }
