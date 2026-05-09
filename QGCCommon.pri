@@ -36,7 +36,9 @@ linux {
             QMAKE_CXXFLAGS_WARN_ON += -Werror \
                 -Wno-deprecated-copy \      # These come from mavlink headers
                 -Wno-unused-parameter \     # gst_plugins-good has these errors
-                -Wno-implicit-fallthrough   # gst_plugins-good has these errors
+                -Wno-implicit-fallthrough \  # gst_plugins-good has these errors
+                -Wno-stringop-truncation \  # GCC 10 false positive on strncpy
+                -Wno-maybe-uninitialized   # GCC 10 false positive on uninitialized vars
         }
     } else : linux-rasp-pi2-g++ {
         message("Linux R-Pi2 build")
@@ -81,18 +83,35 @@ linux {
         CONFIG += WindowsBuild
         DEFINES += __STDC_LIMIT_MACROS
         DEFINES += QGC_GST_TAISYNC_ENABLED
-        DEFINES += QGC_GST_MICROHARD_ENABLED 
+        DEFINES += QGC_GST_MICROHARD_ENABLED
         QMAKE_CFLAGS -= -Zc:strictStrings
         QMAKE_CFLAGS_RELEASE -= -Zc:strictStrings
         QMAKE_CFLAGS_RELEASE_WITH_DEBUGINFO -= -Zc:strictStrings
         QMAKE_CXXFLAGS -= -Zc:strictStrings
         QMAKE_CXXFLAGS_RELEASE -= -Zc:strictStrings
         QMAKE_CXXFLAGS_RELEASE_WITH_DEBUGINFO -= -Zc:strictStrings
-        QMAKE_CXXFLAGS_WARN_ON += /WX /W3 \
-            /wd4005 \   # silence warnings about macro redefinition, these come from the shapefile code with is external
-            /wd4290 \   # ignore exception specifications
-            /wd4267 \   # silence conversion from 'size_t' to 'int', possible loss of data, these come from gps drivers shared with px4
-            /wd4100     # unreferenced formal parameter - gst-plugins-good
+
+        # Detect MinGW-w64 cross-compilation (from Linux with -spec win32-g++)
+        # MinGW uses GCC-style flags instead of MSVC-style
+        cross_compile {
+            message("MinGW-w64 cross-compilation build")
+            CONFIG += MinGWWindowsBuild
+            # Use GCC-style warning flags (remove MSVC flags)
+            QMAKE_CXXFLAGS -= /WX /W3 /wd4005 /wd4290 /wd4267 /wd4100
+            QMAKE_CXXFLAGS_WARN_ON += -Wall -Wextra -Werror \
+                -Wno-deprecated-copy \
+                -Wno-unused-parameter \
+                -Wno-implicit-fallthrough \
+                -Wno-stringop-truncation \
+                -Wno-maybe-uninitialized
+        } else {
+            # Native MSVC build (on Windows)
+            QMAKE_CXXFLAGS_WARN_ON += /WX /W3 \
+                /wd4005 \   # silence warnings about macro redefinition, these come from the shapefile code with is external
+                /wd4290 \   # ignore exception specifications
+                /wd4267 \   # silence conversion from 'size_t' to 'int', possible loss of data, these come from gps drivers shared with px4
+                /wd4100     # unreferenced formal parameter - gst-plugins-good
+        }
     } else {
         error("Unsupported Windows toolchain, only Visual Studio 2017 64 bit is supported")
     }
@@ -304,7 +323,7 @@ ReleaseBuild {
     CONFIG += force_debug_info  # Enable debugging symbols on release builds
     !iOSBuild {
         !AndroidBuild {
-            CONFIG += ltcg              # Turn on link time code generation
+            # CONFIG += ltcg              # Turn on link time code generation (disabled for LTO compatibility)
         }
     }
 
@@ -321,5 +340,11 @@ ReleaseBuild {
         # Eliminate duplicate COMDATs
         QMAKE_LFLAGS_RELEASE += /OPT:ICF
         QMAKE_LFLAGS_RELEASE_WITH_DEBUGINFO += /OPT:ICF
+
+        # MinGW uses GCC-style linker flags instead of MSVC
+        MinGWWindowsBuild {
+            QMAKE_LFLAGS_RELEASE -= /OPT:ICF
+            QMAKE_LFLAGS_RELEASE += -Wl,--gc-sections
+        }
     }
 }

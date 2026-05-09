@@ -37,11 +37,14 @@ LinuxBuild {
     }
 } else:WindowsBuild {
     #- gstreamer installed by default under c:/gstreamer
-    GST_ROOT = c:/gstreamer/1.0/msvc_x86_64
-
-    !exists($$GST_ROOT) {
-        # In GitHub actions windows runner installation is on D drive, so try there as well
-        GST_ROOT = d:/gstreamer/1.0/msvc_x86_64
+    !isEmpty(GST_ROOT) {
+        message("Using GST_ROOT from environment: $$GST_ROOT")
+    } else {
+        GST_ROOT = c:/gstreamer/1.0/msvc_x86_64
+        !exists($$GST_ROOT) {
+            # In GitHub actions windows runner installation is on D drive, so try there as well
+            GST_ROOT = d:/gstreamer/1.0/msvc_x86_64
+        }
     }
 
     exists($$GST_ROOT) {
@@ -60,12 +63,17 @@ LinuxBuild {
         DESTDIR_WIN = $$replace(DESTDIR, "/", "\\")
         GST_ROOT_WIN = $$replace(GST_ROOT, "/", "\\")
 
-        # Copy main GStreamer runtime files
-        QMAKE_POST_LINK += $$escape_expand(\\n) xcopy \"$$GST_ROOT_WIN\\bin\*.dll\" \"$$DESTDIR_WIN\" /S/Y $$escape_expand(\\n)
-        QMAKE_POST_LINK += xcopy \"$$GST_ROOT_WIN\\bin\*.\" \"$$DESTDIR_WIN\" /S/Y $$escape_expand(\\n)
+        # For MinGW cross-compilation, GStreamer DLLs are copied by the build script
+        !MinGWWindowsBuild {
+            # Copy main GStreamer runtime files
+            QMAKE_POST_LINK += $$escape_expand(\\n) xcopy \"$$GST_ROOT_WIN\\bin\*.dll\" \"$$DESTDIR_WIN\" /S/Y $$escape_expand(\\n)
+            QMAKE_POST_LINK += xcopy \"$$GST_ROOT_WIN\\bin\*.\" \"$$DESTDIR_WIN\" /S/Y $$escape_expand(\\n)
 
-        # Copy GStreamer plugins
-        QMAKE_POST_LINK += $$escape_expand(\\n) xcopy \"$$GST_ROOT_WIN\\lib\\gstreamer-1.0\\*.dll\" \"$$DESTDIR_WIN\\gstreamer-plugins\\\" /Y $$escape_expand(\\n)
+            # Copy GStreamer plugins
+            QMAKE_POST_LINK += $$escape_expand(\\n) xcopy \"$$GST_ROOT_WIN\\lib\\gstreamer-1.0\\*.dll\" \"$$DESTDIR_WIN\\gstreamer-plugins\\\" /Y $$escape_expand(\\n)
+        } else {
+            message("MinGW-w64 cross-compilation: GStreamer DLLs copied by build script")
+        }
     }
 } else:AndroidBuild {
     #- gstreamer assumed to be installed in $$PWD/../../gstreamer-1.0-android-universal-1.18.5/***

@@ -1,0 +1,35 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p build-release)",
+      "Bash(qmake -r ../qgroundcontrol.pro CONFIG+=installer CONFIG+=DailyBuild)",
+      "Bash(pip3 show *)",
+      "Bash(python3 -c \"import aqtinstall\")",
+      "Bash(pip3 list *)",
+      "Bash(pip3 install *)",
+      "Bash(sudo aqt *)",
+      "Bash(aqt install-qt *)",
+      "Read(//home/zjh/Qt5.15.2/5.15.2/gcc_64/bin/**)",
+      "Bash(export PATH=\"/home/zjh/Qt5.15.2/5.15.2/gcc_64/bin:$PATH\")",
+      "Bash(/home/zjh/Qt5.15.2/5.15.2/gcc_64/bin/qmake --version)",
+      "Bash(rm -rf build-release)",
+      "Bash(/home/zjh/Qt5.15.2/5.15.2/gcc_64/bin/qmake -r ../qgroundcontrol.pro CONFIG+=installer CONFIG+=DailyBuild)",
+      "Bash(mkdir build-release *)",
+      "Bash(ls *)",
+      "Bash(apt list *)",
+      "Bash(apt-cache search *)",
+      "Bash(sudo apt-get *)",
+      "Read(//usr/bin/**)",
+      "Read(//etc/sudoers.d/**)",
+      "Bash(sudo -n true)",
+      "Read(//usr/**)",
+      "Read(//mnt/c/Program Files/**)",
+      "Read(//mnt/c/**)",
+      "Read(//mnt/c/Program Files \\(x86\\)/**)",
+      "Bash(x86_64-w64-mingw32-gcc --version)",
+      "Bash(x86_64-w64-mingw32-g++ --version)",
+      "Bash(dpkg -l)",
+      "Bash(aqt list-qt *)"
+    ]
+  }
+}
